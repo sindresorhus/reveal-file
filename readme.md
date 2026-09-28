@@ -32,6 +32,9 @@ Type: `string | URL`
 
 The absolute path to the file or folder to reveal.
 
+> [!WARNING]
+> On Windows, a network path (like `\\server\share\file`) makes Explorer connect to that server, which can send the user's Windows credentials to it. Do not pass untrusted paths.
+
 ## CLI
 
 ```sh

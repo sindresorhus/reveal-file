@@ -1,7 +1,7 @@
 import process from 'node:process';
 import path from 'node:path';
 import {promisify} from 'node:util';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import childProcess from 'node:child_process';
 
 const execFile = promisify(childProcess.execFile);
@@ -23,12 +23,21 @@ export default async function revealFile(filePath) {
 	if (platform === 'darwin') {
 		await execFile('open', ['--reveal', filePath]);
 	} else if (platform === 'win32') {
+		// The argument is passed verbatim, so a quote would end the path and let the rest become more arguments. Control characters are rejected too, as it is unclear how Explorer parses them. Windows paths cannot contain either anyway.
+		if (/[\p{Control}"]/v.test(filePath)) {
+			throw new TypeError('Path must not contain double quotes or control characters');
+		}
+
 		// Explorer expects backslashes
 		const windowsPath = filePath.replaceAll('/', '\\');
 
+		// An absolute path, because Windows looks for a bare program name in the current directory first.
+		const explorerPath = path.win32.join(process.env.SystemRoot || String.raw`C:\Windows`, 'explorer.exe');
+
 		// Explorer returns exit code 1 even when it succeeds.
+		// Explorer does not use the standard argument parsing, so Node.js must not quote and escape the argument.
 		try {
-			await execFile('explorer.exe', [`/select,"${windowsPath}"`]);
+			await execFile(explorerPath, [`/select,"${windowsPath}"`], {windowsVerbatimArguments: true});
 		} catch (error) {
 			if (Number(error?.code) !== 1) {
 				throw error;
@@ -37,9 +46,8 @@ export default async function revealFile(filePath) {
 	} else {
 		// Linux: Use D-Bus FileManager1 interface
 		// Convert to file:// URL as required by the D-Bus interface
-		const fileUrl = `file://${filePath}`;
-		// Escape single quotes in the file URL for the shell argument
-		const escapedFileUrl = fileUrl.replaceAll('\'', String.raw`'\''`);
+		// The URL goes into a GVariant string literal. Percent-encoding the single quote (the URL already encodes backslashes) leaves nothing that can end the literal.
+		const fileUrl = pathToFileURL(filePath).href.replaceAll('\'', '%27');
 
 		await execFile('gdbus', [
 			'call',
@@ -50,7 +58,7 @@ export default async function revealFile(filePath) {
 			'/org/freedesktop/FileManager1',
 			'--method',
 			'org.freedesktop.FileManager1.ShowItems',
-			`['${escapedFileUrl}']`,
+			`['${fileUrl}']`,
 			'',
 		]);
 	}

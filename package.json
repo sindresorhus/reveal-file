@@ -5,25 +5,21 @@
 	"license": "MIT",
 	"repository": "sindresorhus/reveal-file",
 	"funding": "https://github.com/sponsors/sindresorhus",
-	"author": {
-		"name": "Sindre Sorhus",
-		"email": "sindresorhus@gmail.com",
-		"url": "https://sindresorhus.com"
-	},
+	"author": "Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)",
 	"type": "module",
 	"exports": {
 		"types": "./index.d.ts",
 		"default": "./index.js"
 	},
-	"sideEffects": false,
 	"bin": {
 		"reveal-file": "./cli.js"
 	},
+	"sideEffects": false,
 	"engines": {
-		"node": ">=20"
+		"node": ">=22"
 	},
 	"scripts": {
-		"test": "xo && node --test"
+		"test": "xo && node --import ./fixtures/register-stub.js --test"
 	},
 	"files": [
 		"index.js",
@@ -50,6 +46,16 @@
 		"cli-app"
 	],
 	"devDependencies": {
-		"xo": "^1.2.3"
-	}
+		"xo": "^5.0.1"
+	},
+	"xo": [
+		{
+			"files": [
+				"package.json"
+			],
+			"rules": {
+				"package-json/no-redundant-files": "off"
+			}
+		}
+	]
 }
